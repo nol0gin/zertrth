@@ -28,12 +28,15 @@ zertrth = canon + vectors + probes + judge
 
 ## Матрица потерь (первая, roundtrip JSON)
 
-| вектор | класс | python 3.13 | node |
-|---|---|---|---|
-| `-0` | -0 | keeps | **silent-loss** |
-| `±Infinity` | Inf | keeps | **distorts** |
-| `NaN` | qNaN/sNaN | keeps | **distorts** |
-| `5e-324` | subnormal | keeps | keeps |
+| вектор | класс | python 3.13 | node | rust/serde |
+|---|---|---|---|---|
+| `-0` | -0 | keeps | **silent-loss** | keeps |
+| `±Infinity` | Inf | keeps | **distorts** | **crashes** |
+| `NaN` | qNaN/sNaN | keeps | **distorts** | **crashes** |
+| `5e-324` | subnormal | keeps | keeps | keeps |
+
+Улики rust: sNaN молча становится qNaN уже при парсинге строки (`"NaN".parse::<f64>()`);
+±Inf/NaN сериализуются в `null`, обратный парсер в f64 честно падает → crashes-by-design.
 
 Полная матрица: `probes/результаты_*.jsonl` + `probes/судья_сводка.py`.
 
