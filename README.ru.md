@@ -30,18 +30,32 @@ zertrth = канон + векторы + пробы + судья
 
 ## Матрица потерь (первая, roundtrip JSON)
 
-| вектор | класс | python 3.13 | node | rust/serde |
-|---|---|---|---|---|
-| `-0` | -0 | keeps | **silent-loss** | keeps |
-| `±Infinity` | Inf | keeps | **distorts** | **crashes** |
-| `NaN` | qNaN/sNaN | keeps | **distorts** | **crashes** |
-| `5e-324` | subnormal | keeps | keeps | keeps |
+| вектор | класс | python | node | rust | cbor | msgpack |
+|---|---|---|---|---|---|---|
+| `-0` | -0 | keeps | **silent-loss** | keeps | keeps | keeps |
+| `±Infinity` | Inf | keeps | **distorts** | **crashes** | keeps | keeps |
+| `NaN` | qNaN/sNaN | keeps | **distorts** | **crashes** | keeps | keeps |
+| `5e-324` | subnormal | keeps | keeps | keeps | keeps | keeps |
 
-Улики раста: `"NaN".parse::<f64>()` глушит sNaN в qNaN молча, уже при парсинге;
-serde_json пишет ±Inf/NaN как `null`, и обратный парсинг в f64 честно падает
-(crashes by design).
+Улики:
+- раст: `"NaN".parse::<f64>()` глушит sNaN в qNaN уже при парсинге; serde_json
+  пишет ±Inf/NaN как `null`, обратный парсинг в f64 честно падает (crashes by design)
+- cbor: классы живы, но specials сужаются в половинную ширину (`f97c00`, `f97e00`)
+- msgpack: байт-в-байт всё - первый полностью честный носитель
+- python: roundtrip держит, но пишет нестандартные литералы (см. слой написаний)
 
-Полная матрица: `probes/матрица_потерь.md`, пересборка: `probes/судья_сводка.py`.
+Полная матрица: `probes/матрица_потерь.md` (пересборка: `probes/судья_сводка.py`).
+
+## Слой написаний (кто что пишет)
+
+| класс | python | node | rust | cbor | msgpack |
+|---|---|---|---|---|---|
+| -0 | `-0.0` | `0` | `-0.0` | `fb8000000000000000` | полная ширина |
+| +Inf | `Infinity` ⚠ | `null` ⚠ | `null` ⚠ | `f97c00` | полная ширина |
+| NaN | `NaN` ⚠ | `null` ⚠ | `null` ⚠ | `f97e00` | полная ширина |
+
+⚠ = вне строгого JSON (RFC 8259 не знает Infinity/NaN/null для чисел).
+Пересборка: `probes/слой_написаний.py`.
 
 ## Быстрый старт
 
@@ -57,9 +71,8 @@ python3 probes/python_json.py vectors.json
 
 ## Дорожная карта
 
-- [ ] проба: PostgreSQL (float8/jsonb) - ишью #5
-- [ ] проба: CBOR / MessagePack - ишью #5
-- [ ] слой написаний: нестандартные литералы (`Infinity`, `NaN`) в JSON - ишью #3
+- [ ] проба: PostgreSQL (float8/jsonb) - ишью #5 (cbor + msgpack готовы)
+- [x] слой написаний: нестандартные литералы (`Infinity`, `NaN`) в JSON - ишью #3
 - [ ] матрица потерь как артефакт CI
 
 ## Происхождение
