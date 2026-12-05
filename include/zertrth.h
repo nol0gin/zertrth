@@ -16,6 +16,7 @@ typedef enum {
     ZT_NEG_INF,
     ZT_QUIET_NAN,  /* тихий NaN */
     ZT_SIGNAL_NAN, /* сигнальный NaN */
+    ZT_SUBNORMAL,  /* субнормаль: экспонента 0, мантисса != 0 (аудит 5.12: flush-to-zero = молчаливая потеря, класс обязателен) */
     ZT_BOTTOM,     /* ⊥ — ещё не число: частичный литерал или незавершённый разбор */
     ZT_CLASS_COUNT
 } zt_class;
@@ -45,5 +46,19 @@ const char *zt_canon(zt_class c);
 /* Парсинг литерала особого класса из строки вида "-0", "+0", "NaN", "-Inf",
  * "bottom". Возвращает ZT_BOTTOM при незнакомой строке (честная дыра, не ошибка). */
 zt_class zt_class_from_literal(const char *s);
+
+/* Пейлоад NaN: младшие 51 бит мантиссы (без бита тишины). Атрибут для зондов:
+ * класс остаётся qNaN/sNaN, пейлоад — отдельное измерение (аудит 5.12). */
+uint64_t zt_nan_payload(uint64_t bits);
+
+/* Является ли класс NaN (для зондов и судьи). */
+int zt_is_nan(zt_class c);
+
+/* ПРИГОВОР судьи по паре битов (вход → выход) пробы roundtrip/сериализации.
+ * Правила (docs/AUDIT_5_12.md): биты равны → keeps; класс равен, но биты нет
+ * (знак нуля, пейлоад NaN) → silent-loss; класс сменился (NaN → число, Inf →
+ * число, subnormal → +0 при FTZ) → distorts; выход в bottom/ошибка → crashes
+ * (для этого судья принимает флаг выхода-ошибки отдельно). */
+zt_verdict zt_judge(uint64_t bits_in, uint64_t bits_out);
 
 #endif /* ZERTRTH_H */
