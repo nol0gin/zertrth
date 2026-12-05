@@ -31,18 +31,32 @@ them visible: a machine-readable loss matrix instead of campfire anecdotes.
 
 ## Loss matrix (first, JSON roundtrip)
 
-| vector | class | python 3.13 | node | rust/serde |
-|---|---|---|---|---|
-| `-0` | -0 | keeps | **silent-loss** | keeps |
-| `±Infinity` | Inf | keeps | **distorts** | **crashes** |
-| `NaN` | qNaN/sNaN | keeps | **distorts** | **crashes** |
-| `5e-324` | subnormal | keeps | keeps | keeps |
+| vector | class | python | node | rust | cbor | msgpack |
+|---|---|---|---|---|---|---|
+| `-0` | -0 | keeps | **silent-loss** | keeps | keeps | keeps |
+| `±Infinity` | Inf | keeps | **distorts** | **crashes** | keeps | keeps |
+| `NaN` | qNaN/sNaN | keeps | **distorts** | **crashes** | keeps | keeps |
+| `5e-324` | subnormal | keeps | keeps | keeps | keeps | keeps |
 
-Rust evidence: `"NaN".parse::<f64>()` quiets an sNaN to qNaN silently, at
-parse time; serde_json serializes ±Inf/NaN to `null`, and parsing `null`
-back into f64 fails honestly (crashes by design).
+Evidence highlights:
+- rust: `"NaN".parse::<f64>()` quiets an sNaN to qNaN at parse time;
+  serde_json writes ±Inf/NaN as `null`, parsing back into f64 fails (crashes by design)
+- cbor: keeps classes but narrows specials to half-width (`f97c00`, `f97e00`)
+- msgpack: byte-exact for everything, the first fully honest carrier so far
+- python: keeps bits in roundtrip but writes non-standard literals (see wording layer)
 
-Full matrix: `probes/матрица_потерь.md`, rebuild with `probes/судья_сводка.py`.
+Full matrix: `probes/матрица_потерь.md` (rebuild: `probes/судья_сводка.py`).
+
+## Wording layer (what each carrier writes)
+
+| class | python | node | rust | cbor | msgpack |
+|---|---|---|---|---|---|
+| -0 | `-0.0` | `0` | `-0.0` | `fb8000000000000000` | `cb8000000000000000` |
+| +Inf | `Infinity` ⚠ | `null` ⚠ | `null` ⚠ | `f97c00` | full width |
+| NaN | `NaN` ⚠ | `null` ⚠ | `null` ⚠ | `f97e00` | full width |
+
+⚠ = outside strict JSON (RFC 8259 has no Infinity/NaN/null for numbers).
+Rebuild: `probes/слой_написаний.py`.
 
 ## Quick start
 
@@ -58,9 +72,8 @@ python3 probes/python_json.py vectors.json
 
 ## Roadmap
 
-- [ ] probe: PostgreSQL (float8/jsonb) - issue #5
-- [ ] probe: CBOR / MessagePack - issue #5
-- [ ] wording layer: non-standard literals (`Infinity`, `NaN`) in JSON - issue #3
+- [ ] probe: PostgreSQL (float8/jsonb) - issue #5 (cbor + msgpack done)
+- [x] wording layer: non-standard literals (`Infinity`, `NaN`) in JSON - issue #3
 - [ ] loss matrix as a CI artifact
 
 ## Origin
