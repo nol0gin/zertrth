@@ -30,16 +30,29 @@ Python 的 `json.dumps(nan)` 输出 `NaN`：超出 JSON 标准。
 
 ## 损失矩阵（第一版，JSON roundtrip）
 
-| 向量 | 类别 | python 3.13 | node | rust/serde |
-|---|---|---|---|---|
-| `-0` | -0 | keeps | **silent-loss** | keeps |
-| `±Infinity` | Inf | keeps | **distorts** | **crashes** |
-| `NaN` | qNaN/sNaN | keeps | **distorts** | **crashes** |
-| `5e-324` | subnormal | keeps | keeps | keeps |
+| 向量 | 类别 | python | node | rust | cbor | msgpack |
+|---|---|---|---|---|---|---|
+| `-0` | -0 | keeps | **silent-loss** | keeps | keeps | keeps |
+| `±Infinity` | Inf | keeps | **distorts** | **crashes** | keeps | keeps |
+| `NaN` | qNaN/sNaN | keeps | **distorts** | **crashes** | keeps | keeps |
+| `5e-324` | subnormal | keeps | keeps | keeps | keeps | keeps |
 
-Rust 证据：`"NaN".parse::<f64>()` 在解析阶段就把 sNaN 静默降为 qNaN；
-serde_json 把 ±Inf/NaN 序列化为 `null`，而把 `null` 解析回 f64 会诚实地
-报错（crashes by design）。
+证据要点：
+- Rust：`"NaN".parse::<f64>()` 在解析阶段就把 sNaN 静默降为 qNaN；
+  serde_json 把 ±Inf/NaN 写成 `null`，解析回 f64 会诚实地报错（crashes by design）
+- cbor：类别保住，但特殊值被压成半宽（`f97c00`、`f97e00`）
+- msgpack：全部逐字节一致 - 迄今第一个完全诚实的载体
+- python：roundtrip 保位，但写出非标准字面量（见书写层）
+
+## 书写层（各载体写出什么）
+
+| 类别 | python | node | rust | cbor | msgpack |
+|---|---|---|---|---|---|
+| -0 | `-0.0` | `0` | `-0.0` | `fb8000000000000000` | 全宽 |
+| +Inf | `Infinity` ⚠ | `null` ⚠ | `null` ⚠ | `f97c00` | 全宽 |
+| NaN | `NaN` ⚠ | `null` ⚠ | `null` ⚠ | `f97e00` | 全宽 |
+
+⚠ = 超出严格 JSON（RFC 8259 不允许数字取 Infinity/NaN/null）。
 
 完整矩阵：`probes/матрица_потерь.md`，用 `probes/судья_сводка.py` 重建。
 
@@ -57,9 +70,8 @@ python3 probes/python_json.py vectors.json
 
 ## 路线图
 
-- [ ] 探针：PostgreSQL（float8/jsonb）- issue #5
-- [ ] 探针：CBOR / MessagePack - issue #5
-- [ ] 书写层：JSON 中的非标准字面量（`Infinity`、`NaN`）- issue #3
+- [ ] 探针：PostgreSQL（float8/jsonb）- issue #5（cbor 与 msgpack 已完成）
+- [x] 书写层：JSON 中的非标准字面量（`Infinity`、`NaN`）- issue #3
 - [ ] 损失矩阵作为 CI 工件
 
 ## 来源
