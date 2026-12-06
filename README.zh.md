@@ -68,11 +68,27 @@ python3 probes/python_json.py vectors.json
 - `judge` 输出一对位的裁决（`-0 -> +0 : silent-loss`）
 - 每个探针按 `probes/ПРОТОКОЛ.md` 的契约输出 JSONL 证据
 
+## 端口层（ztwire）
+
+测试台发现损失；端口防止损失。特殊值以惰性字符串标记（"@zt:-0"）穿越任何载体；decode 精确恢复位。
+
+```
+python3 tools/ztwire.py encode < data.json > data.zt.json   # 特殊值 -> 标记
+# ... 任意载体边界（js、rust、postgres、文件）...
+python3 tools/ztwire.py decode < data.zt.json > data.json   # 位精确恢复
+```
+
+已在真实 node 边界验证（parse -> stringify -> parse）：
+`-0` 的位 `8000000000000000` 存活，NaN 存活，次正规数完好。
+`ztwire loss` 报告若无端口会损失什么。
+
 ## 路线图
 
 - [ ] 探针：PostgreSQL（float8/jsonb）- issue #5（cbor 与 msgpack 已完成）
 - [x] 书写层：JSON 中的非标准字面量（`Infinity`、`NaN`）- issue #3
 - [ ] 损失矩阵作为 CI 工件
+- [x] 端口层：ztwire 编解码器 - issue #9
+- [ ] 原生绑定：pip / npm / crate
 
 ## 来源
 
