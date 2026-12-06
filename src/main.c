@@ -7,29 +7,19 @@
 
 static void banner(void)
 {
-    /* DJ lights for the console. */
-    puts("");
-    puts("        _                       _   ");
-    puts("       | |                     | |  ");
-    puts(" ______| |__   ___  _ __   ___ | |_ ");
-    puts("|_  / _` ._ \\ / _ \\| '_ \\ / _ \\| __|");
-    puts(" / / (_| | | | (_) | | | | (_) | |_ ");
-    puts("/___\\__,_|_|_|\\___/|_| |_|\\___/ \\__|");
-    puts("");
-    puts("  ztrth :: zero truth");
-    puts("  canonical layer for specials: +0 -0 +-Inf NaN bottom");
-    puts("");
+    puts("ztrth :: zero truth");
+    puts("------------------");
+    puts("canonical layer for specials: +0 -0 +-Inf NaN bottom");
 }
 
 static void usage(void)
 {
-    puts("console:");
-    puts("  ztrth banner                    lights");
-    puts("  ztrth class <literal>           class of a value (-0, +0, NaN, -Inf, subnormal, bottom...)");
-    puts("  ztrth bits <hex-bits>           class from raw IEEE-754 binary64 bits");
-    puts("  ztrth judge <in> <out>          verdict for a bit pair (hex)");
-    puts("  ztrth frame <hex-bits>          canonical ZT-WIRE frame for the value (hex)");
-    puts("  ztrth selftest                  core self-check");
+    puts("~> banner                    lights");
+    puts("~> class <literal>           class of a value (-0, +0, NaN, -Inf, subnormal, bottom...)");
+    puts("~> bits <hex-bits>           class from raw IEEE-754 binary64 bits");
+    puts("~> judge <in> <out>          verdict for a bit pair (hex)");
+    puts("~> frame <hex-bits>          canonical ZT-WIRE frame for the value (hex)");
+    puts("~> selftest                  core self-check");
 }
 
 static void cmd_class(const char *lit)
