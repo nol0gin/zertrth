@@ -1,5 +1,5 @@
-/* zertrth — ядро: классификация и приговоры. */
-#include "zertrth.h"
+/* ztrth — ядро: классификация и приговоры. */
+#include "ztrth.h"
 #include <string.h>
 
 static const char *k_class_names[ZT_CLASS_COUNT] = {

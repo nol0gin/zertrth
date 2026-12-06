@@ -1,4 +1,4 @@
-/* zertrth CLI — хардкорный пульт. Только стандартная библиотека. */
+/* ztrth CLI — хардкорный пульт. Только стандартная библиотека. */
 #include "ztrth.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -23,11 +23,11 @@ static void banner(void)
 static void usage(void)
 {
     puts("пульт:");
-    puts("  zertrth banner                 подсветка");
-    puts("  zertrth class <литерал>        класс значения (-0, +0, NaN, -Inf, subnormal, bottom...)");
-    puts("  zertrth bits <hex-биты>        класс по битам IEEE-754 binary64");
-    puts("  zertrth judge <вх> <вых>       приговор судьи по паре битов (hex)");
-    puts("  zertrth selftest               встроенная проверка ядра");
+    puts("  ztrth banner                 подсветка");
+    puts("  ztrth class <литерал>        класс значения (-0, +0, NaN, -Inf, subnormal, bottom...)");
+    puts("  ztrth bits <hex-биты>        класс по битам IEEE-754 binary64");
+    puts("  ztrth judge <вх> <вых>       приговор судьи по паре битов (hex)");
+    puts("  ztrth selftest               встроенная проверка ядра");
 }
 
 static void cmd_class(const char *lit)
@@ -75,15 +75,15 @@ int main(int argc, char **argv)
     const char *cmd = argv[1];
     if (strcmp(cmd, "banner") == 0) { banner(); return 0; }
     if (strcmp(cmd, "class") == 0) {
-        if (argc < 3) { puts("нужен литерал, например: zertrth class -0"); return 2; }
+        if (argc < 3) { puts("нужен литерал, например: ztrth class -0"); return 2; }
         cmd_class(argv[2]); return 0;
     }
     if (strcmp(cmd, "bits") == 0) {
-        if (argc < 3) { puts("нужны биты, например: zertrth bits 8000000000000000"); return 2; }
+        if (argc < 3) { puts("нужны биты, например: ztrth bits 8000000000000000"); return 2; }
         cmd_bits(argv[2]); return 0;
     }
     if (strcmp(cmd, "judge") == 0) {
-        if (argc < 4) { puts("нужны биты входа и выхода: zertrth judge 8000000000000000 0000000000000000"); return 2; }
+        if (argc < 4) { puts("нужны биты входа и выхода: ztrth judge 8000000000000000 0000000000000000"); return 2; }
         uint64_t bin = strtoull(argv[2], NULL, 16);
         uint64_t bout = strtoull(argv[3], NULL, 16);
         printf("%s -> %s : %s\n", zt_canon(zt_class_from_bits(bin)),
