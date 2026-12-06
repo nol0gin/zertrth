@@ -72,21 +72,24 @@ python3 probes/python_json.py vectors.json
 
 ## Port layer (ztwire)
 
-The harness detects; the port prevents. Specials travel as inert string markers ("@zt:-0") through ANY carrier; decode restores exact bits.
+The harness detects; the port prevents. Specials travel as inert string markers ("@zt:-0") through ANY carrier; decode restores exact bits. **v2 is a native C streaming codec** (`tools/ztwire.c`, static build): no parse tree, no per-value layer in the hot path; only classes that die on real carriers get markers — `+0`/subnormal/normal spellings ride untouched, byte-for-byte. Decode refuses what the target carrier cannot express without loss (exit 2), `--downgrade` opts into documented loss. Wire grammar: **docs/SPEC_v1.md** (spec-first; ports must pass the vector conformance suite).
 
 ```
-python3 tools/ztwire.py encode < data.json > data.zt.json   # specials -> markers
+./ztwire encode --dialect=py < data.json > data.zt.json   # specials -> markers
 # ... any carrier boundary (js, rust, postgres, files) ...
-python3 tools/ztwire.py decode < data.zt.json > data.json   # exact bits restored
+./ztwire decode --target=py < data.zt.json > data.json    # exact bits restored
+./ztwire inventory < data.json                            # per-class count (diagnostics)
 ```
 
 Verified through a real node boundary (parse -> stringify -> parse):
-`-0` bits `8000000000000000` survive, NaN survives, subnormals survive.
-`ztwire loss` reports what WOULD have died without the port.
+`-0` bits `8000000000000000` survive, NaN survives, subnormals survive
+(`tests/ztwire_roundtrip.sh`, 10 vectors bit-exact).
+Reference binary boundary: WASM f64/i64 reinterpret lanes (`probes/wasm_boundary.wat`) —
+qNaN payloads carry bit-exact; the sNaN class dies at JS packing (hence markers).
 
 ## Roadmap
 
-- [ ] probe: PostgreSQL (float8/jsonb) - issue #5 (cbor + msgpack done)
+- [x] probe: PostgreSQL 18 (dual-lane: text json keeps -0, jsonb loses it; Inf/NaN exit as strings) - issue #5
 - [x] wording layer: non-standard literals (`Infinity`, `NaN`) in JSON - issue #3
 - [ ] loss matrix as a CI artifact
 - [x] port layer: ztwire codec - issue #9
