@@ -70,11 +70,27 @@ python3 probes/python_json.py vectors.json
 - `judge` prints the verdict for a bit pair (`-0 -> +0 : silent-loss`)
 - each probe prints JSONL evidence per the contract in `probes/ПРОТОКОЛ.md`
 
+## Port layer (ztwire)
+
+The harness detects; the port prevents. Specials travel as inert string markers ("@zt:-0") through ANY carrier; decode restores exact bits.
+
+```
+python3 tools/ztwire.py encode < data.json > data.zt.json   # specials -> markers
+# ... any carrier boundary (js, rust, postgres, files) ...
+python3 tools/ztwire.py decode < data.zt.json > data.json   # exact bits restored
+```
+
+Verified through a real node boundary (parse -> stringify -> parse):
+`-0` bits `8000000000000000` survive, NaN survives, subnormals survive.
+`ztwire loss` reports what WOULD have died without the port.
+
 ## Roadmap
 
 - [ ] probe: PostgreSQL (float8/jsonb) - issue #5 (cbor + msgpack done)
 - [x] wording layer: non-standard literals (`Infinity`, `NaN`) in JSON - issue #3
 - [ ] loss matrix as a CI artifact
+- [x] port layer: ztwire codec - issue #9
+- [ ] native bindings: pip / npm / crate
 
 ## Origin
 
