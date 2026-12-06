@@ -1,0 +1,27 @@
+# ztrth probe results: PostgreSQL 18.7.0, float8/json/jsonb specials (2026-12-06)
+# run: psql -h 127.0.0.1 -p 5433 -U ztprobe -d postgres -tA -f probes/postgres_specials.sql
+f8_nan    7ff8000000000000
+f8_inf    7ff0000000000000
+f8_-inf   fff0000000000000
+f8_-0     8000000000000000
+f8_sub    0000000000000001
+f8_nan_eq true
+jb_nan    "NaN"
+jb_inf    "Infinity"
+jb_-0     0
+jb_sub    0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000005
+j_-0      {"v":-0}
+j_inf     {"v":"Infinity"}
+psql:probes/postgres_specials.sql:30: ERROR:  invalid input syntax for type json
+LINE 1: SELECT 'in_nan    ' || ('{"v": NaN}'::jsonb ->> 'v');
+                                ^
+DETAIL:  Token "NaN" is invalid.
+CONTEXT:  JSON data, line 1: {"v": NaN...
+in_-0     0000000000000000
+in_-0j    8000000000000000
+in_sub    0000000000000001
+in_-sub   8000000000000001
+in_1e400  number
+rt_inf    7ff0000000000000
+rt_-inf   fff0000000000000
+rt_nan    7ff8000000000000
