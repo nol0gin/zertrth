@@ -4,3 +4,8 @@ venv-cbor/
 # внутренняя кухня - не в паблик
 .env*
 *.env
+
+# артефакты сборки — не в гите
+ztwire
+ztrth
+tests/lattice_test

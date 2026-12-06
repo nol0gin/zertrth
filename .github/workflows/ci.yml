@@ -1,0 +1,25 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: build + full test suite
+        run: |
+          make clean || true
+          make test
+      - name: static binary smoke
+        run: |
+          file ztwire | grep -q 'statically linked'
+          printf '{"v": -0.0, "n": NaN}' | ./ztwire encode --dialect=py
+          printf '{"v": "@zt:-0", "n": "@zt:qNaN:0000000000000"}' | ./ztwire decode --target=py
+      - name: node conformance (real js boundary)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: ./tests/ztwire_roundtrip.sh ./ztwire

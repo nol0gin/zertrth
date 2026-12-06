@@ -72,18 +72,21 @@ python3 probes/python_json.py vectors.json
 
 ## Port layer (ztwire)
 
-The harness detects; the port prevents. Specials travel as inert string markers ("@zt:-0") through ANY carrier; decode restores exact bits. **v2 is a native C streaming codec** (`tools/ztwire.c`, static build): no parse tree, no per-value layer in the hot path; only classes that die on real carriers get markers — `+0`/subnormal/normal spellings ride untouched, byte-for-byte. Decode refuses what the target carrier cannot express without loss (exit 2), `--downgrade` opts into documented loss. Wire grammar: **docs/SPEC_v1.md** (spec-first; ports must pass the vector conformance suite).
+The harness detects; the port prevents. Specials travel as inert string markers ("@zt:-0") through ANY carrier; decode restores exact bits. Native C streaming codec (`tools/ztwire.c`, static build, one classifier with the core): no parse tree, no per-value layer in the hot path; only classes that die on real carriers get markers — `+0`/subnormal/normal spellings ride untouched, byte-for-byte. Decode refuses what the target carrier cannot express without loss (exit 2); `--downgrade` opts into documented loss. Object keys are never rewritten; user `"@zt:…"` strings roundtrip via the `@@zt:` escape. Wire grammar and refusal semantics: **docs/SPEC_v1.md** (spec-first; ports must pass the conformance suite).
 
 ```
 ./ztwire encode --dialect=py < data.json > data.zt.json   # specials -> markers
 # ... any carrier boundary (js, rust, postgres, files) ...
 ./ztwire decode --target=py < data.zt.json > data.json    # exact bits restored
-./ztwire inventory < data.json                            # per-class count (diagnostics)
+./ztwire decode --check --target=py < data.zt.json        # dry-run gate (exit 2 = refusals)
+./ztwire inventory --json --dialect=py < data.json        # per-class count (exit 3 = dangerous)
 ```
 
-Verified through a real node boundary (parse -> stringify -> parse):
-`-0` bits `8000000000000000` survive, NaN survives, subnormals survive
-(`tests/ztwire_roundtrip.sh`, 10 vectors bit-exact).
+Verified through a real node boundary (parse -> stringify -> parse): 10 vectors bit-exact
+(`tests/ztwire_roundtrip.sh`); adversarial conformance (keys, escapes, sNaN:0, signed-NaN
+hex lane, fuzz-lite) in `tests/ztwire_conformance.sh`. Exit codes are a CI contract:
+0 clean, 1 syntax, 2 refusal, 3 dangerous specials found.
+
 Reference binary boundary: WASM f64/i64 reinterpret lanes (`probes/wasm_boundary.wat`) —
 qNaN payloads carry bit-exact; the sNaN class dies at JS packing (hence markers).
 

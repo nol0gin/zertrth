@@ -32,14 +32,21 @@ Rule of the protocol: **only classes that die on at least one major carrier get 
 marker = "@zt:" ( "+0" / "-0" / "+Inf" / "-Inf"
         / "qNaN:" 13HEXDIG / "sNaN:" 13HEXDIG
         / "hex:" 16HEXDIG / "bottom" )
+; constraints beyond the grammar:
+;   sNaN payload MUST NOT be zero (bits 7FF0000000000000 are +Inf, not NaN)
+;   qNaN:/sNaN: markers denote POSITIVE NaN only;
+;   a NaN with the sign bit set MUST travel via "hex:" (bit channel)
 ```
 
-- `qNaN`/`sNaN` payload = low 52 bits of the pattern (13 hex digits).
-- `hex:` is the raw binary64 pattern (escape hatch for bit-exact traffic);
-  Inf/NaN bit patterns inside `hex:` are a protocol violation — those classes
-  have their own markers.
-- The whole string space starting with `"@zt:"` is **reserved by the protocol**.
-  User data MUST NOT rely on such strings surviving decode unchanged.
+- `qNaN`/`sNaN` payload = low 51 bits of the pattern (13 hex digits, quiet bit excluded).
+- `hex:` is the raw binary64 pattern — the bit-exact channel for anything the short
+  markers cannot name (signed NaN included). An `rfc`-target carries any `hex:` marker
+  inertly; a `py`-target refuses non-numeric bit patterns (refusals, §5).
+- Markers MUST be written without JSON escape sequences (`"@zt:\u002b0"` is a
+  protocol violation; decoders match raw bytes).
+- **User-string escape:** any user string starting with `"@zt:"` is escaped by
+  encode to `"@@zt:…"` (both keys and values) and restored by decode. The roundtrip
+  of arbitrary strings is total.
 
 ## 4. encode (specials → markers)
 
@@ -52,18 +59,30 @@ marker = "@zt:" ( "+0" / "-0" / "+Inf" / "-Inf"
 
 ## 5. decode (markers → carrier values)
 
+**Keys are never rewritten.** Marker substitution applies only to string *values*
+(an object key is detected by the `:` that follows it). `@@zt:`-unescaping applies
+to all strings. This closes the key-collision hole (audit 6.12).
+
 Targets:
 - `rfc` — markers stay strings (inert transport through strict JSON landscapes).
 - `py` — carrier literals where bits are exact:
   `+0→0`, `-0→-0.0`, `+Inf→Infinity`, `-Inf→-Infinity`, `qNaN:0000000000000→NaN`,
   `hex:<numeric bits>→%.17g` (C-guaranteed roundtrip, `DBL_DECIMAL_DIG`).
 
-Hard refusals (non-zero exit, reason on stderr — **never a silent loss**):
+Hard refusals (exit 2, reason on stderr — **never a silent loss**):
 - payload qNaN/sNaN in a py target (literal cannot carry the payload);
 - sNaN anywhere the carrier cannot keep the signaling class;
-- `hex:` with Inf/NaN bit patterns;
-- `bottom`.
+- `hex:` with Inf/NaN bit patterns in a py target (rfc carries them inertly);
+- `bottom`; `sNaN:0000000000000` in any target (grammar violation: those bits are +Inf).
 `--downgrade` opts into the explicit, documented loss: payloaded NaN → system qNaN.
+
+**Exit-code contract (for CI gates):** 0 clean; 1 usage/syntax; 2 decode refusal;
+3 `inventory`/`--check` found dangerous specials. Decode writes the stream as it
+goes and is **not atomic** across a refusal — run `--check` first when partial
+output is unacceptable (it is dry: nothing hits stdout).
+
+**Locale:** `%.17g` output assumes the C locale. Embedders must not call
+`setlocale(LC_NUMERIC, …)` to a comma-decimal locale around the codec (§8).
 
 ## 6. Conformance (acceptance bar for a port)
 
@@ -74,7 +93,11 @@ A port is compliant when, for every vector in `vectors.json`:
 3. a payloaded qNaN/sNaN refused by decode without `--downgrade` exits non-zero;
 4. the carrier boundary used in the test is **real** (an actual runtime of that
    language/library, not a mock) — reference boundaries: node JSON (text lane),
-   WASM f64/i64 reinterpret lanes (binary lane, `probes/wasm_boundary.wat`).
+   WASM f64/i64 reinterpret lanes (binary lane, `probes/wasm_boundary.wat`);
+5. object keys survive decode untouched; user `"@zt:…"` strings roundtrip via
+   the `@@zt:` escape (`tests/ztwire_conformance.sh`, cases A–G);
+6. random byte input never crashes the codec (fuzz-lite bar: exit codes stay
+   below 128; syntax refusal exit 1 on garbage is legitimate honest behavior).
 
 ## 7. Versioning
 
