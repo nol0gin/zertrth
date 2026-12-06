@@ -2,119 +2,102 @@
 
 [English](README.md) | [Русский](README.ru.md) | [中文](README.zh.md)
 
-**Specials conformance harness**: bit-exact conformance for IEEE-754 special
-values across language boundaries.
+**Specials conformance harness and wire protocol**: bit-exact transport for
+IEEE-754 binary64 special values across language boundaries.
+
+JSON says `-0` is `0`, JavaScript turns `NaN` into `null` and then `+0`, rust's
+serde_json refuses to carry infinities, PostgreSQL jsonb silently drops the sign
+of `-0`. Every runtime bends the specials its own way, and the losses cross
+language borders silently. ztrth is a measurement instrument and a transport
+for exactly those values.
 
 ```
-ztrth = canon + vectors + probes + judge
-```
-
-| Part | File | What it does |
-|---|---|---|
-| **canon** | `include/ztrth.h` | 9 stable classes: `normal +0 -0 +Inf -Inf qNaN sNaN subnormal bottom` |
-| **vectors** | `vectors.json` | bit-level test vectors (like NIST test vectors) |
-| **probes** | `probes/*` | witness probes on carriers (python, js, rust): read vectors, emit JSONL evidence |
-| **judge** | `src/ztrth.c` (`zt_judge`) | pure-C judge: given a bit pair, rules `keeps / silent-loss / distorts` |
-
-Probes do not judge, they only witness. The judge does not trust, it only
-compares bits.
-
-## Why
-
-`JSON.stringify(-0)` in JavaScript returns `"0"`: the sign dies silently.
-`JSON.parse(JSON.stringify(NaN))` returns `+0`: NaN impersonates a number.
-`json.dumps(nan)` in Python emits `NaN`: outside the JSON standard.
-Subnormals vanish under flush-to-zero without a trace.
-
-All of these are silent value losses at carrier boundaries. ztrth makes
-them visible: a machine-readable loss matrix instead of campfire anecdotes.
-
-## Loss matrix (first, JSON roundtrip)
-
-| vector | class | python | node | rust | cbor | msgpack |
-|---|---|---|---|---|---|---|
-| `-0` | -0 | keeps | **silent-loss** | keeps | keeps | keeps |
-| `±Infinity` | Inf | keeps | **distorts** | **crashes** | keeps | keeps |
-| `NaN` | qNaN/sNaN | keeps | **distorts** | **crashes** | keeps | keeps |
-| `5e-324` | subnormal | keeps | keeps | keeps | keeps | keeps |
-
-Evidence highlights:
-- rust: `"NaN".parse::<f64>()` quiets an sNaN to qNaN at parse time;
-  serde_json writes ±Inf/NaN as `null`, parsing back into f64 fails (crashes by design)
-- cbor: keeps classes but narrows specials to half-width (`f97c00`, `f97e00`)
-- msgpack: byte-exact for everything, the first fully honest carrier so far
-- python: keeps bits in roundtrip but writes non-standard literals (see wording layer)
-
-Full matrix: `probes/матрица_потерь.md` (rebuild: `probes/судья_сводка.py`).
-
-## Wording layer (what each carrier writes)
-
-| class | python | node | rust | cbor | msgpack |
-|---|---|---|---|---|---|
-| -0 | `-0.0` | `0` | `-0.0` | `fb8000000000000000` | `cb8000000000000000` |
-| +Inf | `Infinity` ⚠ | `null` ⚠ | `null` ⚠ | `f97c00` | full width |
-| NaN | `NaN` ⚠ | `null` ⚠ | `null` ⚠ | `f97e00` | full width |
-
-⚠ = outside strict JSON (RFC 8259 has no Infinity/NaN/null for numbers).
-Rebuild: `probes/слой_написаний.py`.
-
-## Quick start
-
-```
-make test
-./ztrth judge 8000000000000000 0000000000000000
-python3 probes/python_json.py vectors.json
-```
-
-- `make test` runs selftest plus lattice tests (9 classes, bits, literals, payloads)
-- `judge` prints the verdict for a bit pair (`-0 -> +0 : silent-loss`)
-- each probe prints JSONL evidence per the contract in `probes/ПРОТОКОЛ.md`
-
-## Architecture (v1.1 draft)
-
-```
-L0  zt-core    bit optics: 9 classes, NaN payloads, judge (freestanding C)
+L0  zt-core    bit optics: 9 canonical classes, NaN payloads, the judge
+               (freestanding C, one header, no allocation — Rust-portable 1:1)
 L1  zt-frame   ZT-WIRE binary value frame: integer transport, self-delimiting,
-               one canonical byte image per value (non-malleable), zero-alloc,
+               one canonical byte image per value (non-malleable), zero-alloc
                resumable cursor for async feeds
-L2  ztwire     text projections (@zt: markers for JSON landscapes)
+L2  ztwire     text projections of the frame (@zt: markers for JSON landscapes)
 L3  CLI        encode / decode / inventory / check
 ```
 
-The frame — not JSON — is the heart. JSON is one projection of it.
-Iron-level reference of the FP<->int crossings: tools/asm/zt_bits_x86_64.asm (nasm, bit-exact).
+The frame, not JSON, is the heart. JSON is one projection of it.
 
-## Port layer (ztwire)
+## Quick start
 
-The harness detects; the port prevents. Specials travel as inert string markers ("@zt:-0") through ANY carrier; decode restores exact bits. Native C streaming codec (`tools/ztwire.c`, static build, one classifier with the core): no parse tree, no per-value layer in the hot path; only classes that die on real carriers get markers — `+0`/subnormal/normal spellings ride untouched, byte-for-byte. Decode refuses what the target carrier cannot express without loss (exit 2); `--downgrade` opts into documented loss. Object keys are never rewritten; user `"@zt:…"` strings roundtrip via the `@@zt:` escape. Wire grammar and refusal semantics: **docs/SPEC_v1.md** (spec-first; ports must pass the conformance suite).
-
-```
-./ztwire encode --dialect=py < data.json > data.zt.json   # specials -> markers
-# ... any carrier boundary (js, rust, postgres, files) ...
-./ztwire decode --target=py < data.zt.json > data.json    # exact bits restored
-./ztwire decode --check --target=py < data.zt.json        # dry-run gate (exit 2 = refusals)
-./ztwire inventory --json --dialect=py < data.json        # per-class count (exit 3 = dangerous)
+```sh
+make                # builds ztrth (core console) and ztwire (codec, static)
+make test           # lattice + frame + roundtrip through real node + adversarial + fuzz
 ```
 
-Verified through a real node boundary (parse -> stringify -> parse): 10 vectors bit-exact
-(`tests/ztwire_roundtrip.sh`); adversarial conformance (keys, escapes, sNaN:0, signed-NaN
-hex lane, fuzz-lite) in `tests/ztwire_conformance.sh`. Exit codes are a CI contract:
-0 clean, 1 syntax, 2 refusal, 3 dangerous specials found.
+Port a payload through a hostile boundary (node JSON here; any carrier works):
 
-Reference binary boundary: WASM f64/i64 reinterpret lanes (`probes/wasm_boundary.wat`) —
-qNaN payloads carry bit-exact; the sNaN class dies at JS packing (hence markers).
+```sh
+printf '{"v": -0.0, "w": NaN}\n' | ./ztwire encode --dialect=py > payload.zt.json
+node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{for(const L of d.trim().split("\n"))process.stdout.write(JSON.stringify(JSON.parse(L))+"\n")})' < payload.zt.json \
+  | ./ztwire decode --target=py
+# {"v": -0.0, "w": NaN}   — the sign of -0 and the NaN came back alive
+```
 
-## Roadmap
+Without ztwire the same crossing eats both values: `-0` becomes `0`, `NaN`
+becomes `null` (see the loss matrix below).
 
-- [x] probe: PostgreSQL 18 (dual-lane: text json keeps -0, jsonb loses it; Inf/NaN exit as strings) - issue #5
-- [x] wording layer: non-standard literals (`Infinity`, `NaN`) in JSON - issue #3
-- [ ] loss matrix as a CI artifact
-- [x] port layer: ztwire codec - issue #9
-- [ ] native bindings: pip / npm / crate
+Gate a pipeline (CI contract):
 
-## Origin
+```sh
+./ztwire inventory --json --dialect=py < data.json    # exit 3 = dangerous specials found
+./ztwire decode --check --target=py < payload.zt.json # exit 2 = refusals, dry run
+```
 
-Name and architecture: **human:nol0gin** ("zero truth", Nov 2026).
-Core, harness and probes: **agent:nevis** (GLM-5.3 so far), Dec 2026.
-Showcase precedent: [xgrammar#1119](https://github.com/mlc-ai/xgrammar/pull/1119)
-(accept the `-0` spelling of zero in integer ranges).
+Core console:
+
+```sh
+./ztrth class -0                                     # -> -0
+./ztrth bits 8000000000000000
+./ztrth judge 8000000000000000 0000000000000000      # -> -0 -> +0 : silent-loss
+./ztrth frame 8000000000000000                       # canonical ZT-WIRE frame (hex)
+```
+
+## The loss matrix (measured, not documented)
+
+| vector | class | python | JS | rust | cbor | msgpack | postgres json/jsonb | wasm carry |
+|---|---|---|---|---|---|---|---|---|
+| n0 | -0 | keeps | **silent-loss** | keeps | keeps | keeps | json keeps / **jsonb silent-loss** | keeps |
+| ±Inf | ±Inf | keeps* | **distorts→null** | **crashes** | keeps | keeps | **distorts→string** | keeps |
+| NaN | qNaN | keeps* | **distorts→null→+0** | **crashes** | keeps | keeps | **distorts→string** | keeps |
+| payload NaN | qNaN | **quieted** | — | — | keeps | keeps | no payload lane | **keeps** |
+| sNaN | sNaN | quieted | — | quieted at parse | keeps | keeps | — | **quieted at JS packing** |
+| subnormals | sub | keeps | keeps | keeps | keeps | keeps | keeps (bit-exact) | keeps |
+
+\* python survives but prints non-RFC spellings (`Infinity`, `NaN`).
+
+Probes are witnesses in the carrier's own language (`probes/`), one JSONL
+evidence line per case, judged by `zt_judge` — never self-graded. PostgreSQL
+18 is the first dual-lane carrier measured (text `json` vs binary `jsonb`);
+WASM f64/i64 reinterpret lanes are the reference binary boundary.
+
+## Wire protocol
+
+Markers (text projection): `"@zt:-0"`, `"@zt:+Inf"`, `"@zt:qNaN:<13hex>"`,
+`"@zt:hex:<16hex>"` … — inert strings any JSON carrier survives. Only classes
+that die on real carriers get markers; `+0`/subnormal/normal spellings ride
+untouched, byte-for-byte. Decode refuses what the target cannot express
+without bit loss (exit 2); `--downgrade` opts into documented loss. Object
+keys are never rewritten; user `"@zt:"` strings roundtrip via the `"@@zt:"`
+escape. Full grammar and refusal semantics: **docs/SPEC_v1.md**.
+
+## Conformance bar for language ports
+
+`encode -> real carrier runtime -> decode` returns original bits for every
+vector in `vectors.json`; spellings byte-identical; refusals exit non-zero;
+keys survive; random bytes never crash (fuzz bar). Reference C implementation:
+`tools/ztwire.c`; the crossings in iron: `tools/asm/zt_bits_x86_64.asm`.
+
+## Status
+
+Draft v1.1 — core and frame frozen in shape, spec text stabilizing.
+Roadmap: Go, PHP, Lua ports; Rust static binary delivery; NASM twin probe.
+
+## Authors / license
+
+human:nol0gin + agent:nevis (so far GLM-5.3) — see AUTHORS.md. MIT.
