@@ -70,6 +70,20 @@ python3 probes/python_json.py vectors.json
 - `judge` prints the verdict for a bit pair (`-0 -> +0 : silent-loss`)
 - each probe prints JSONL evidence per the contract in `probes/ПРОТОКОЛ.md`
 
+## Architecture (v1.1 draft)
+
+```
+L0  zt-core    bit optics: 9 classes, NaN payloads, judge (freestanding C)
+L1  zt-frame   ZT-WIRE binary value frame: integer transport, self-delimiting,
+               one canonical byte image per value (non-malleable), zero-alloc,
+               resumable cursor for async feeds
+L2  ztwire     text projections (@zt: markers for JSON landscapes)
+L3  CLI        encode / decode / inventory / check
+```
+
+The frame — not JSON — is the heart. JSON is one projection of it.
+Iron-level reference of the FP<->int crossings: tools/asm/zt_bits_x86_64.asm (nasm, bit-exact).
+
 ## Port layer (ztwire)
 
 The harness detects; the port prevents. Specials travel as inert string markers ("@zt:-0") through ANY carrier; decode restores exact bits. Native C streaming codec (`tools/ztwire.c`, static build, one classifier with the core): no parse tree, no per-value layer in the hot path; only classes that die on real carriers get markers — `+0`/subnormal/normal spellings ride untouched, byte-for-byte. Decode refuses what the target carrier cannot express without loss (exit 2); `--downgrade` opts into documented loss. Object keys are never rewritten; user `"@zt:…"` strings roundtrip via the `@@zt:` escape. Wire grammar and refusal semantics: **docs/SPEC_v1.md** (spec-first; ports must pass the conformance suite).
