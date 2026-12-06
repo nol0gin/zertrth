@@ -5,11 +5,11 @@ LATTICE = tests/lattice_test
 
 all: $(BIN)
 
-$(BIN): src/zertrth.c src/main.c
-	$(CC) $(CFLAGS) -Iinclude -o $(BIN) src/zertrth.c src/main.c
+$(BIN): src/ztrth.c src/main.c
+	$(CC) $(CFLAGS) -Iinclude -o $(BIN) src/ztrth.c src/main.c
 
-$(LATTICE): tests/lattice_test.c src/zertrth.c
-	$(CC) $(CFLAGS) -Iinclude -o $(LATTICE) tests/lattice_test.c src/zertrth.c
+$(LATTICE): tests/lattice_test.c src/ztrth.c
+	$(CC) $(CFLAGS) -Iinclude -o $(LATTICE) tests/lattice_test.c src/ztrth.c
 
 test: $(BIN) $(LATTICE)
 	./$(BIN) selftest

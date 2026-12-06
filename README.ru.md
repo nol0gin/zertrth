@@ -1,4 +1,4 @@
-# zertrth
+# ztrth
 
 [English](README.md) | [Русский](README.ru.md) | [中文](README.zh.md)
 
@@ -6,15 +6,15 @@
 точная проверка поведения IEEE-754 specials на границах языков и форматов.
 
 ```
-zertrth = канон + векторы + пробы + судья
+ztrth = канон + векторы + пробы + судья
 ```
 
 | Часть | Файл | Что делает |
 |---|---|---|
-| **канон** | `include/zertrth.h` | 9 стабильных классов: `normal +0 -0 +Inf -Inf qNaN sNaN subnormal bottom` |
+| **канон** | `include/ztrth.h` | 9 стабильных классов: `normal +0 -0 +Inf -Inf qNaN sNaN subnormal bottom` |
 | **векторы** | `vectors.json` | битовые тест-векторы (как test vectors у NIST) |
 | **пробы** | `probes/*` | пробы-свидетели на носителях (python, js, rust): читают vectors, пишут показания JSONL |
-| **судья** | `src/zertrth.c` (`zt_judge`) | судья на чистом C: по паре битов выносит `keeps / silent-loss / distorts` |
+| **судья** | `src/ztrth.c` (`zt_judge`) | судья на чистом C: по паре битов выносит `keeps / silent-loss / distorts` |
 
 Пробы не судят, только свидетельствуют. Судья не верит, только сравнивает биты.
 
@@ -25,7 +25,7 @@ zertrth = канон + векторы + пробы + судья
 `json.dumps(nan)` в Python пишет `NaN`: вне стандарта JSON.
 Субнормали исчезают при flush-to-zero без следа.
 
-Всё это - молчаливые потери значений на границах носителей. zertrth делает их
+Всё это - молчаливые потери значений на границах носителей. ztrth делает их
 видимыми: машиночитаемая матрица потерь вместо байковых анекдотов.
 
 ## Матрица потерь (первая, roundtrip JSON)
@@ -61,7 +61,7 @@ zertrth = канон + векторы + пробы + судья
 
 ```
 make test
-./zertrth judge 8000000000000000 0000000000000000
+./ztrth judge 8000000000000000 0000000000000000
 python3 probes/python_json.py vectors.json
 ```
 

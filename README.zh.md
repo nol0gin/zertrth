@@ -1,4 +1,4 @@
-# zertrth
+# ztrth
 
 [English](README.md) | [Русский](README.ru.md) | [中文](README.zh.md)
 
@@ -6,15 +6,15 @@
 IEEE-754 特殊值逐位一致性检验。
 
 ```
-zertrth = 规范 + 测试向量 + 探针 + 裁决器
+ztrth = 规范 + 测试向量 + 探针 + 裁决器
 ```
 
 | 部分 | 文件 | 作用 |
 |---|---|---|
-| **规范** | `include/zertrth.h` | 9 个稳定类别：`normal +0 -0 +Inf -Inf qNaN sNaN subnormal bottom` |
+| **规范** | `include/ztrth.h` | 9 个稳定类别：`normal +0 -0 +Inf -Inf qNaN sNaN subnormal bottom` |
 | **测试向量** | `vectors.json` | 逐位测试向量（类似 NIST 测试向量） |
 | **探针** | `probes/*` | 各载体上的证人探针（python、js、rust）：读取向量，输出 JSONL 证据 |
-| **裁决器** | `src/zertrth.c` (`zt_judge`) | 纯 C 裁决器：按一对位判定 `keeps / silent-loss / distorts` |
+| **裁决器** | `src/ztrth.c` (`zt_judge`) | 纯 C 裁决器：按一对位判定 `keeps / silent-loss / distorts` |
 
 探针不裁决，只作证。裁决器不轻信，只比对位。
 
@@ -25,7 +25,7 @@ JavaScript 中 `JSON.stringify(-0)` 返回 `"0"`：符号被静默抹掉。
 Python 的 `json.dumps(nan)` 输出 `NaN`：超出 JSON 标准。
 次正规数在 flush-to-zero 下无声消失。
 
-这些都是载体边界上的静默数值损失。zertrth 让它们可见：
+这些都是载体边界上的静默数值损失。ztrth 让它们可见：
 用机器可读的损失矩阵取代口口相传的轶事。
 
 ## 损失矩阵（第一版，JSON roundtrip）
@@ -60,7 +60,7 @@ Python 的 `json.dumps(nan)` 输出 `NaN`：超出 JSON 标准。
 
 ```
 make test
-./zertrth judge 8000000000000000 0000000000000000
+./ztrth judge 8000000000000000 0000000000000000
 python3 probes/python_json.py vectors.json
 ```
 

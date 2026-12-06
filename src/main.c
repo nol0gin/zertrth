@@ -1,5 +1,5 @@
 /* zertrth CLI — хардкорный пульт. Только стандартная библиотека. */
-#include "zertrth.h"
+#include "ztrth.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -15,7 +15,7 @@ static void banner(void)
     puts(" / / (_| | | | (_) | | | | (_) | |_ ");
     puts("/___\\__,_|_|_|\\___/|_| |_|\\___/ \\__|");
     puts("");
-    puts("  zertrth :: zero truth :: правдивый ноль");
+    puts("  ztrth :: zero truth :: правдивый ноль");
     puts("  канон особых значений: +0 -0 +-Inf NaN bottom");
     puts("");
 }

@@ -1,6 +1,6 @@
 /* Решётка-тесты zertrth — полная таблица классов IEEE-754 binary64.
  * Каждый класс: битовый шаблон × канон × литерал × пейлоад. Аудит 5.12, п.1 плана. */
-#include "zertrth.h"
+#include "ztrth.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdint.h>

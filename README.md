@@ -1,4 +1,4 @@
-# zertrth
+# ztrth
 
 [English](README.md) | [Русский](README.ru.md) | [中文](README.zh.md)
 
@@ -6,15 +6,15 @@
 values across language boundaries.
 
 ```
-zertrth = canon + vectors + probes + judge
+ztrth = canon + vectors + probes + judge
 ```
 
 | Part | File | What it does |
 |---|---|---|
-| **canon** | `include/zertrth.h` | 9 stable classes: `normal +0 -0 +Inf -Inf qNaN sNaN subnormal bottom` |
+| **canon** | `include/ztrth.h` | 9 stable classes: `normal +0 -0 +Inf -Inf qNaN sNaN subnormal bottom` |
 | **vectors** | `vectors.json` | bit-level test vectors (like NIST test vectors) |
 | **probes** | `probes/*` | witness probes on carriers (python, js, rust): read vectors, emit JSONL evidence |
-| **judge** | `src/zertrth.c` (`zt_judge`) | pure-C judge: given a bit pair, rules `keeps / silent-loss / distorts` |
+| **judge** | `src/ztrth.c` (`zt_judge`) | pure-C judge: given a bit pair, rules `keeps / silent-loss / distorts` |
 
 Probes do not judge, they only witness. The judge does not trust, it only
 compares bits.
@@ -26,7 +26,7 @@ compares bits.
 `json.dumps(nan)` in Python emits `NaN`: outside the JSON standard.
 Subnormals vanish under flush-to-zero without a trace.
 
-All of these are silent value losses at carrier boundaries. zertrth makes
+All of these are silent value losses at carrier boundaries. ztrth makes
 them visible: a machine-readable loss matrix instead of campfire anecdotes.
 
 ## Loss matrix (first, JSON roundtrip)
@@ -62,7 +62,7 @@ Rebuild: `probes/слой_написаний.py`.
 
 ```
 make test
-./zertrth judge 8000000000000000 0000000000000000
+./ztrth judge 8000000000000000 0000000000000000
 python3 probes/python_json.py vectors.json
 ```
 

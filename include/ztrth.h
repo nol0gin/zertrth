@@ -2,8 +2,8 @@
  * Чистый C, freestanding-дух: только <stdint.h> и <string.h>.
  * Ядро не знает ни одного изучаемого языка: оно знает биты и выносит приговор.
  */
-#ifndef ZERTRTH_H
-#define ZERTRTH_H
+#ifndef ZTRTH_H
+#define ZTRTH_H
 
 #include <stdint.h>
 
@@ -61,4 +61,4 @@ int zt_is_nan(zt_class c);
  * (для этого судья принимает флаг выхода-ошибки отдельно). */
 zt_verdict zt_judge(uint64_t bits_in, uint64_t bits_out);
 
-#endif /* ZERTRTH_H */
+#endif /* ZTRTH_H */
