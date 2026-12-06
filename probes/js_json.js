@@ -1,5 +1,5 @@
-// Зонд zertrth: js-json — свидетель поведения JavaScript (node) на тест-векторах.
-// Контракт: ../ПРОТОКОЛ.md. Зонд не судит — только свидетельствует.
+// Probe: js-json — a witness of JavaScript (node) behavior on the test vectors.
+// Contract: ../PROTOCOL.md. A witness never judges.
 'use strict';
 const fs = require('fs');
 const vec = JSON.parse(fs.readFileSync(process.argv[2] || 'vectors.json', 'utf8'));
@@ -17,31 +17,31 @@ function klass(h) {
   return 'normal';
 }
 const out = (o) => console.log(JSON.stringify(o));
-out({ 'зонд': 'js-json', 'конфигурация': `node ${process.version}, JSON stdlib` });
-for (const v of vec['векторы']) {
-  const lit = v['литерал'], vid = v['id'];
-  // S1 парсинг
+out({ 'probe': 'js-json', 'env': `node ${process.version}, JSON stdlib` });
+for (const v of vec['vectors']) {
+  const lit = v['literal'], vid = v['id'];
+  // S1 parse
   let x;
   try {
     x = parseFloat(lit);
-    out({ 'зонд': 'js-json', 'вектор': vid, 'проба': 'S1-парсинг', 'вход': lit,
-          'выход': bits(x), 'класс_выхода': klass(bits(x)), 'статус': 'ok' });
-  } catch (e) { out({ 'зонд': 'js-json', 'вектор': vid, 'проба': 'S1-парсинг', 'вход': lit, 'выход': String(e), 'статус': 'ошибка' }); continue; }
-  // S2 сериализация
+    out({ 'probe': 'js-json', 'vector': vid, 'case': 'S1-parse', 'input': lit,
+          'output': bits(x), 'class_out': klass(bits(x)), 'status': 'ok' });
+  } catch (e) { out({ 'probe': 'js-json', 'vector': vid, 'case': 'S1-parse', 'input': lit, 'output': String(e), 'status': 'error' }); continue; }
+  // S2 serialize
   let s;
   try {
     s = JSON.stringify(x);
-    out({ 'зонд': 'js-json', 'вектор': vid, 'проба': 'S2-JSON.stringify', 'вход': bits(x), 'выход': s, 'статус': 'ok' });
-  } catch (e) { out({ 'зонд': 'js-json', 'вектор': vid, 'проба': 'S2-JSON.stringify', 'вход': bits(x), 'выход': String(e), 'статус': 'ошибка' }); continue; }
+    out({ 'probe': 'js-json', 'vector': vid, 'case': 'S2-JSON.stringify', 'input': bits(x), 'output': s, 'status': 'ok' });
+  } catch (e) { out({ 'probe': 'js-json', 'vector': vid, 'case': 'S2-JSON.stringify', 'input': bits(x), 'output': String(e), 'status': 'error' }); continue; }
   // S3 roundtrip
   try {
     const y = JSON.parse(s);
-    out({ 'зонд': 'js-json', 'вектор': vid, 'проба': 'S3-roundtrip', 'вход': bits(x),
-          'выход': bits(y), 'статус': 'ok', 'бит_совпал': bits(x) === bits(y) });
-  } catch (e) { out({ 'зонд': 'js-json', 'вектор': vid, 'проба': 'S3-roundtrip', 'вход': s, 'выход': String(e), 'статус': 'ошибка' }); }
-  // S4 сравнение (нули)
-  if (v['класс'] === '+0' || v['класс'] === '-0') {
-    out({ 'зонд': 'js-json', 'вектор': vid, 'проба': 'S4-сравнение', 'вход': lit,
-          'выход': String(x === 0), 'signbit': String(Object.is(x, -0)), 'статус': 'ok' });
+    out({ 'probe': 'js-json', 'vector': vid, 'case': 'S3-roundtrip', 'input': bits(x),
+          'output': bits(y), 'status': 'ok', 'bits_equal': bits(x) === bits(y) });
+  } catch (e) { out({ 'probe': 'js-json', 'vector': vid, 'case': 'S3-roundtrip', 'input': s, 'output': String(e), 'status': 'error' }); }
+  // S4 compare (zeros)
+  if (v['class'] === '+0' || v['class'] === '-0') {
+    out({ 'probe': 'js-json', 'vector': vid, 'case': 'S4-compare', 'input': lit,
+          'output': String(x === 0), 'signbit': String(Object.is(x, -0)), 'status': 'ok' });
   }
 }

@@ -3,6 +3,37 @@
 Status: draft v1, frozen grammar. Product: ztrth, port: ztwire.
 Audience: implementers of language ports (Go, PHP, Lua, Java, C#, Haskell, …).
 
+## 0. Layering (v1.1: the binary frame is the heart; text is a projection)
+
+```
+L0  zt-core    bit optics: classes, payloads, judge (C, freestanding)
+L1  zt-frame   ZT-WIRE binary value frame — INTEGER transport, self-delimiting,
+               canonical byte form, zero allocation, resumable cursor
+L2  ztwire     text projections of the frame (@zt: markers for JSON landscapes)
+L3  CLI        encode/decode/inventory/check wrappers
+```
+
+## 0.1 ZT-WIRE binary frame (see include/ztframe.h)
+
+Stream of self-delimiting frames, every tag fixes its body size:
+
+| tag | body | meaning |
+|---|---|---|
+| 0x01 FLOAT64 | 8B raw bits | normal and subnormal values |
+| 0x02 POS_ZERO, 0x03 NEG_ZERO, 0x04 POS_INF, 0x05 NEG_INF, 0x09 BOTTOM | — | class is the value |
+| 0x06 QUIET_NAN | 7B payload | zero body when payload == 0 |
+| 0x07 SIGNAL_NAN | 7B payload | MUST be non-zero (zero is +Inf bits) |
+| 0x08 BITS | 8B raw bits | escape lane: NaN with the sign bit set |
+
+Canonical-form guarantees (enforced by encoder AND decoder):
+one value — one byte image. A signed transaction over a frame cannot be
+reshaped into a second valid encoding of the same value (non-malleable).
+The reader is a pure cursor: no allocation, no pointers in payloads, flat
+frames (no recursion), fixed body sizes — malformed input returns -1, never
+crashes; 20k-case fuzz holds. Copy the cursor struct to freeze position for
+async feeds.
+
+
 ## 1. Terms
 
 - **value class** — one of the 9 canonical classes of IEEE-754 binary64:

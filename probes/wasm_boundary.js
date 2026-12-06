@@ -1,6 +1,6 @@
 // ztrth probe: WASM f64 boundary witness (node >= 16, WebAssembly built in).
 // Splits the bit lanes: numbers cross as f64 (binary64), bits read via i64.reinterpret.
-// The probe is a witness (probes/ПРОТОКОЛ.md); the judge is zt_judge.
+// The probe is a witness (probes/PROTOCOL.md); the judge is zt_judge.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -49,7 +49,7 @@ function verdict(bIn, bOut) {
 }
 
 const fns = ['carry', 'add_zero', 'mul_one', 'neg', 'bits_then_from_bits'];
-const out = fs.createWriteStream(path.join(__dirname, 'результаты_wasm.jsonl'));
+const out = fs.createWriteStream(path.join(__dirname, 'results_wasm.jsonl'));
 for (const [name, b] of Object.entries(vectors)) {
   const v = fromBits(b);
   for (const fn of fns) {
@@ -58,13 +58,13 @@ for (const [name, b] of Object.entries(vectors)) {
     else if (fn === 'carry') bOut = toBits(w.carry(v));
     else bOut = toBits(w[fn](v));
     const rec = {
-      вектор: name, класс_входа: 'wasm:' + fn,
-      вход: b.toString(16).padStart(16, '0'),
-      выход: bOut.toString(16).padStart(16, '0'),
-      приговор: verdict(b, bOut),
+      vector: name, class_in: 'wasm:' + fn,
+      input: b.toString(16).padStart(16, '0'),
+      output: bOut.toString(16).padStart(16, '0'),
+      verdict: verdict(b, bOut),
     };
     out.write(JSON.stringify(rec) + '\n');
   }
 }
 out.end();
-console.log('результаты_wasm.jsonl записан:', Object.keys(vectors).length, 'векторов x', fns.length, 'функций');
+console.log('results_wasm.jsonl written:', Object.keys(vectors).length, 'vectors x', fns.length, 'functions');

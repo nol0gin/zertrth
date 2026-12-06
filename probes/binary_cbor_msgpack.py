@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-# Проба zertrth: cbor2 и msgpack — свидетель поведения бинарных форматов.
-# Контракт: ../ПРОТОКОЛ.md. Проба не судит — только свидетельствует.
-# Запуск: venv-cbor/bin/python binary_cbor_msgpack.py ../vectors.json
+# Probe: cbor2 and msgpack — a witness of binary format behavior.
+# Contract: ../PROTOCOL.md. A witness never judges.
+# Run: venv-cbor/bin/python binary_cbor_msgpack.py ../vectors.json
 import json, struct, sys
 
 import cbor2
@@ -22,36 +22,36 @@ def klass(x):
     return "normal"
 
 def roundtrip(fmt_name, dumps, loads):
-    print(json.dumps({"зонд": fmt_name,
-                      "конфигурация": f"python 3.13, {fmt_name}"} if False else
-                     {"зонд": fmt_name + "-py", "конфигурация": "python 3.13"}, ensure_ascii=False))
-    for v in data["векторы"]:
-        vid, lit = v["id"], v["литерал"]
+    print(json.dumps({"probe": fmt_name,
+                      "env": f"python 3.13, {fmt_name}"} if False else
+                     {"probe": fmt_name + "-py", "env": "python 3.13"}, ensure_ascii=False))
+    for v in data["vectors"]:
+        vid, lit = v["id"], v["literal"]
         try:
             x = float(lit)
         except Exception as e:
-            print(json.dumps({"зонд": fmt_name + "-py", "вектор": vid, "проба": "S1-парсинг",
-                              "вход": lit, "выход": str(e), "статус": "ошибка"}, ensure_ascii=False))
+            print(json.dumps({"probe": fmt_name + "-py", "vector": vid, "case": "S1-parse",
+                              "input": lit, "output": str(e), "status": "error"}, ensure_ascii=False))
             continue
-        # S2 сериализация + hex-дамп байтов
+        # S2 serialize + hex byte dump
         try:
             raw = dumps(x)
-            print(json.dumps({"зонд": fmt_name + "-py", "вектор": vid, "проба": "S2-сериализация",
-                              "вход": bits(x), "выход": raw.hex(), "статус": "ok"}, ensure_ascii=False))
+            print(json.dumps({"probe": fmt_name + "-py", "vector": vid, "case": "S2-serialize",
+                              "input": bits(x), "output": raw.hex(), "status": "ok"}, ensure_ascii=False))
         except Exception as e:
-            print(json.dumps({"зонд": fmt_name + "-py", "вектор": vid, "проба": "S2-сериализация",
-                              "вход": bits(x), "выход": str(e), "статус": "ошибка"}, ensure_ascii=False))
+            print(json.dumps({"probe": fmt_name + "-py", "vector": vid, "case": "S2-serialize",
+                              "input": bits(x), "output": str(e), "status": "error"}, ensure_ascii=False))
             continue
         # S3 roundtrip
         try:
             y = loads(raw)
             yb = bits(y) if isinstance(y, float) else str(y)
-            print(json.dumps({"зонд": fmt_name + "-py", "вектор": vid, "проба": "S3-roundtrip",
-                              "вход": bits(x), "выход": yb, "статус": "ok",
-                              "бит_совпал": bits(x) == yb}, ensure_ascii=False))
+            print(json.dumps({"probe": fmt_name + "-py", "vector": vid, "case": "S3-roundtrip",
+                              "input": bits(x), "output": yb, "status": "ok",
+                              "bits_equal": bits(x) == yb}, ensure_ascii=False))
         except Exception as e:
-            print(json.dumps({"зонд": fmt_name + "-py", "вектор": vid, "проба": "S3-roundtrip",
-                              "вход": raw.hex(), "выход": str(e), "статус": "ошибка"}, ensure_ascii=False))
+            print(json.dumps({"probe": fmt_name + "-py", "vector": vid, "case": "S3-roundtrip",
+                              "input": raw.hex(), "output": str(e), "status": "error"}, ensure_ascii=False))
 
 roundtrip("cbor", lambda x: cbor2.dumps(x), lambda r: cbor2.loads(r))
 roundtrip("msgpack", lambda x: msgpack.packb(x, use_single_float=False), lambda r: msgpack.unpackb(r))

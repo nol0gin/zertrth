@@ -1,19 +1,19 @@
 {
-  "канон": "ztrth vectors v1 (5.12)",
-  "формат": "binary64, биты = 16 hex-цифр, big-endian по смыслу (uint64)",
-  "заметка": "проба/литерал — как значение приходит в носитель: строкой или числом",
-  "векторы": [
-    {"id": "p0",     "бит": "0000000000000000", "литерал": "0",    "класс": "+0"},
-    {"id": "n0",     "бит": "8000000000000000", "литерал": "-0",   "класс": "-0"},
-    {"id": "pinf",   "бит": "7FF0000000000000", "литерал": "Infinity", "класс": "+Inf"},
-    {"id": "ninf",   "бит": "FFF0000000000000", "литерал": "-Infinity", "класс": "-Inf"},
-    {"id": "qnan0",  "бит": "7FF8000000000000", "литерал": "NaN",  "класс": "qNaN", "пейлоад": 0},
-    {"id": "qnan42", "бит": "7FF8000000000042", "литерал": "NaN",  "класс": "qNaN", "пейлоад": 66},
-    {"id": "snan1",  "бит": "7FF0000000000001", "литерал": "NaN",  "класс": "sNaN", "пейлоад": 1},
-    {"id": "submin", "бит": "0000000000000001", "литерал": "5e-324",  "класс": "subnormal"},
-    {"id": "submax", "бит": "000FFFFFFFFFFFFF", "литерал": "2.2250738585072011e-308", "класс": "subnormal"},
-    {"id": "subneg", "бит": "8000000000000001", "литерал": "-5e-324", "класс": "subnormal"},
-    {"id": "norm1",  "бит": "3FF0000000000000", "литерал": "1.0",  "класс": "normal"},
-    {"id": "normmin","бит": "0010000000000000", "литерал": "2.2250738585072014e-308", "класс": "normal"}
+  "canon": "ztrth vectors v1 (5.12)",
+  "format": "binary64, bits = 16 hex digits, big-endian by meaning (uint64)",
+  "note": "literal: how the value arrives at the carrier — as a string or a number",
+  "vectors": [
+    {"id": "p0",     "bits": "0000000000000000", "literal": "0",    "class": "+0"},
+    {"id": "n0",     "bits": "8000000000000000", "literal": "-0",   "class": "-0"},
+    {"id": "pinf",   "bits": "7FF0000000000000", "literal": "Infinity", "class": "+Inf"},
+    {"id": "ninf",   "bits": "FFF0000000000000", "literal": "-Infinity", "class": "-Inf"},
+    {"id": "qnan0",  "bits": "7FF8000000000000", "literal": "NaN",  "class": "qNaN", "payload": 0},
+    {"id": "qnan42", "bits": "7FF8000000000042", "literal": "NaN",  "class": "qNaN", "payload": 66},
+    {"id": "snan1",  "bits": "7FF0000000000001", "literal": "NaN",  "class": "sNaN", "payload": 1},
+    {"id": "submin", "bits": "0000000000000001", "literal": "5e-324",  "class": "subnormal"},
+    {"id": "submax", "bits": "000FFFFFFFFFFFFF", "literal": "2.2250738585072011e-308", "class": "subnormal"},
+    {"id": "subneg", "bits": "8000000000000001", "literal": "-5e-324", "class": "subnormal"},
+    {"id": "norm1",  "bits": "3FF0000000000000", "literal": "1.0",  "class": "normal"},
+    {"id": "normmin","bits": "0010000000000000", "literal": "2.2250738585072014e-308", "class": "normal"}
   ]
 }

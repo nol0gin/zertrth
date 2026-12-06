@@ -4,7 +4,7 @@
 --   pg_ctl -D /tmp/zt_pg -o '-p 5433' start
 --   psql -h 127.0.0.1 -p 5433 -U ztprobe -d postgres -f probes/postgres_specials.sql
 -- No drivers, no pip: bits are read via encode(float8send(v),'hex') in pure SQL.
--- The probe is a witness (probes/ПРОТОКОЛ.md); the judge is zt_judge.
+-- The probe is a witness (probes/PROTOCOL.md); the judge is zt_judge.
 
 \set ON_ERROR_STOP off
 

@@ -9,3 +9,4 @@ venv-cbor/
 ztwire
 ztrth
 tests/lattice_test
+build/
